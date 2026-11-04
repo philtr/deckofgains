@@ -108,7 +108,8 @@ a short click when changed by mouse, touch, or keyboard:
 | Create or join a group | Create or join a PAX |
 
 Setup and feedback text also use “beatdown” in place of “workout.” Round labels,
-Draw Cards, and room labels stay the same. Rep counts and multipliers do not change;
+Draw Cards, and room labels stay the same. The footer email is `firewall@ptx.sh`
+in F3 mode and `forge@ptx.sh` in standard mode. Rep counts and multipliers do not change;
 clubs still default to 2×. F3 wording works with casino, plain, and rugged themes.
 The configuration panel is wider on large screens so longer exercise names fit on
 one line.

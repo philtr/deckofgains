@@ -47,11 +47,13 @@ const standard = Object.freeze({
   feedbackSubmit: "Send feedback",
   cancel: "Cancel",
   footerCredit: "Made with tough love by",
+  contactEmail: "forge@ptx.sh",
   sourceCode: "Source Code",
   scripture: "Prov 27:17",
 });
 
 const f3 = Object.freeze({
+  contactEmail: "firewall@ptx.sh",
   setupSubtitle: "Customize your beatdown before the first draw.",
   groupJoin: "Create or join a PAX",
   "exercise.hearts": "Side Straddle Hops",
@@ -79,6 +81,11 @@ export function text(key, terminology = "standard", values = {}) {
 export function applyTerminology(terminology, root = document) {
   root.querySelectorAll("[data-wording]").forEach((element) => {
     element.textContent = text(element.dataset.wording, terminology);
+  });
+  root.querySelectorAll("[data-wording-email]").forEach((element) => {
+    const email = text(element.dataset.wordingEmail, terminology);
+    element.textContent = email;
+    element.setAttribute("href", `mailto:${email}`);
   });
   root.querySelectorAll("[data-wording-aria-label]").forEach((element) => {
     element.setAttribute("aria-label", text(element.dataset.wordingAriaLabel, terminology));

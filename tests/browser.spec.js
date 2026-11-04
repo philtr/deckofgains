@@ -898,6 +898,21 @@ test.describe("Deck of Gains app", () => {
     ]);
   });
 
+  test("footer email follows terminology on load and when switching modes", async ({ page }) => {
+    const email = page.locator('.site-footer a[href^="mailto:"]');
+    await expect(email).toHaveText("forge@ptx.sh");
+    await expect(email).toHaveAttribute("href", "mailto:forge@ptx.sh");
+    await page.check("#f3-terminology");
+    await expect(email).toHaveText("firewall@ptx.sh");
+    await expect(email).toHaveAttribute("href", "mailto:firewall@ptx.sh");
+    await page.reload();
+    await expect(email).toHaveText("firewall@ptx.sh");
+    await expect(email).toHaveAttribute("href", "mailto:firewall@ptx.sh");
+    await page.uncheck("#f3-terminology");
+    await expect(email).toHaveText("forge@ptx.sh");
+    await expect(email).toHaveAttribute("href", "mailto:forge@ptx.sh");
+  });
+
   test("F3 labels appear in setup, workout, and feedback after skipping beatdown", async ({ page }) => {
     await page.goto(baseUrl);
     await page.check("#f3-terminology");
