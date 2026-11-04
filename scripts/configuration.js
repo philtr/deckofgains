@@ -1,3 +1,4 @@
+import { normalizeTerminology } from "./terminology.js";
 import {
   defaultAutoDrawIntervalSeconds,
   defaultMultipliers,
@@ -71,6 +72,9 @@ export function normalizeConfiguration(candidate = {}, fallback = {}) {
     multipliers: normalizeMultipliers(
       candidate?.multipliers,
       fallback?.multipliers,
+    ),
+    terminology: normalizeTerminology(
+      candidate?.terminology ?? fallback?.terminology,
     ),
     theme: resolveTheme(candidate?.theme ?? fallback?.theme ?? defaultTheme),
     endless:

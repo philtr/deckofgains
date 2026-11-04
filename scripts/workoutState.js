@@ -9,6 +9,7 @@ const state = {
   configuration: {
     multipliers: { ...defaultMultipliers },
     theme: defaultTheme,
+    terminology: "standard",
     endless: false,
     autoDraw: {
       enabled: false,
@@ -72,6 +73,7 @@ export function getState() {
     configuration: {
       multipliers: { ...state.configuration.multipliers },
       theme: state.configuration.theme,
+      terminology: state.configuration.terminology,
       endless: state.configuration.endless,
       autoDraw: { ...state.configuration.autoDraw },
     },
@@ -117,7 +119,11 @@ export function setLastDrawn(cards) {
 export function replaceState(snapshot, { silent = false } = {}) {
   const apply = () => {
     state.configuration = normalizeConfiguration(
-      snapshot?.configuration,
+      {
+        ...snapshot?.configuration,
+        // Older room snapshots use standard wording, even after an F3 workout.
+        terminology: snapshot?.configuration?.terminology ?? "standard",
+      },
       state.configuration,
     );
     state.deck = cloneDeck(snapshot?.deck);

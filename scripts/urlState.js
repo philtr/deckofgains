@@ -1,6 +1,6 @@
 // Keep app state in the fragment so browsers omit it from HTTP requests.
 const STATE_PARAMETERS = [
-  "theme", "rugged", "endless", "multipliers", "auto",
+  "theme", "rugged", "terminology", "endless", "multipliers", "auto",
   "autoIntervalSeconds", "autoInterval", "autoRemainingSeconds",
   "started", "round", "completed", "deck", "draw", "room", "sync",
 ];

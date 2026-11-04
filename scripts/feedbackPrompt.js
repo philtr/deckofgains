@@ -1,3 +1,5 @@
+import { text as wording } from "./terminology.js";
+
 const FEEDBACK_COOKIE_NAME = "deckOfGainsFeedback";
 const FEEDBACK_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 90;
 
@@ -17,6 +19,7 @@ export function rememberFeedbackSubmission() {
 }
 
 export function createFeedbackPrompt({
+  terminology = "standard",
   onDismiss,
   onRating,
   onSubmit,
@@ -29,7 +32,7 @@ export function createFeedbackPrompt({
 
   const heading = document.createElement("h2");
   heading.id = "feedback-heading";
-  heading.textContent = "What do you think of Deck of Gains?";
+  heading.textContent = wording("feedbackHeading", terminology);
   prompt.appendChild(heading);
 
   const ratingControls = document.createElement("div");
@@ -37,11 +40,11 @@ export function createFeedbackPrompt({
   const thumbsUp = document.createElement("button");
   thumbsUp.id = "feedback-thumbs-up";
   thumbsUp.type = "button";
-  thumbsUp.textContent = "👍 Thumbs up";
+  thumbsUp.textContent = wording("thumbsUp", terminology);
   const thumbsDown = document.createElement("button");
   thumbsDown.id = "feedback-thumbs-down";
   thumbsDown.type = "button";
-  thumbsDown.textContent = "👎 Thumbs down";
+  thumbsDown.textContent = wording("thumbsDown", terminology);
   ratingControls.append(thumbsUp, thumbsDown);
   prompt.appendChild(ratingControls);
 
@@ -49,7 +52,7 @@ export function createFeedbackPrompt({
   skip.id = "feedback-skip";
   skip.type = "button";
   skip.className = "feedback-skip";
-  skip.textContent = "Skip, and start a new workout";
+  skip.textContent = wording("feedbackSkip", terminology);
   prompt.appendChild(skip);
 
   function showFeedbackForm(rating) {
@@ -57,14 +60,14 @@ export function createFeedbackPrompt({
     skip.remove();
 
     const followUp = document.createElement("p");
-    followUp.textContent = "Is there any specific feedback you'd like to send?";
+    followUp.textContent = wording("feedbackFollowUp", terminology);
     prompt.appendChild(followUp);
 
     const form = document.createElement("form");
     form.className = "feedback-form";
     const label = document.createElement("label");
     label.htmlFor = "feedback-text";
-    label.textContent = "Your feedback";
+    label.textContent = wording("feedbackLabel", terminology);
     const text = document.createElement("textarea");
     text.id = "feedback-text";
     text.name = "feedback";
@@ -72,12 +75,12 @@ export function createFeedbackPrompt({
     const submit = document.createElement("button");
     submit.id = "feedback-submit";
     submit.type = "submit";
-    submit.textContent = "Send feedback";
+    submit.textContent = wording("feedbackSubmit", terminology);
     const cancel = document.createElement("button");
     cancel.id = "feedback-cancel";
     cancel.type = "button";
     cancel.className = "feedback-cancel";
-    cancel.textContent = "Cancel";
+    cancel.textContent = wording("cancel", terminology);
     const actions = document.createElement("div");
     actions.className = "feedback-form-actions";
     actions.append(submit, cancel);

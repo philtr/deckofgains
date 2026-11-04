@@ -1,9 +1,11 @@
+import { text } from "./terminology.js";
+
 export function createAutoDrawController({
   getState,
   onAutoDraw,
   persistRemainingSeconds,
   defaultIntervalSeconds,
-  drawButtonDefaultLabel = "Draw Cards",
+  drawButtonDefaultLabel,
   autoDrawRemainingUpdateMs = 1000,
   windowRef = window,
 }) {
@@ -12,6 +14,13 @@ export function createAutoDrawController({
   let autoDrawNextTriggerAt = null;
   let autoDrawRemainingIntervalId = null;
 
+  function getDrawButtonLabel() {
+    return drawButtonDefaultLabel ?? text(
+      "drawCards",
+      getState().configuration?.terminology,
+    );
+  }
+
   function getDrawButton() {
     return document.getElementById("draw-button");
   }
@@ -19,7 +28,7 @@ export function createAutoDrawController({
   function resetDrawButtonLabel() {
     const button = getDrawButton();
     if (button) {
-      button.textContent = drawButtonDefaultLabel;
+      button.textContent = getDrawButtonLabel();
     }
   }
 
@@ -30,7 +39,7 @@ export function createAutoDrawController({
     }
 
     if (!autoDrawNextTriggerAt) {
-      button.textContent = drawButtonDefaultLabel;
+      button.textContent = getDrawButtonLabel();
       return;
     }
 
@@ -39,7 +48,11 @@ export function createAutoDrawController({
     const minutes = Math.floor(remainingSeconds / 60);
     const seconds = remainingSeconds % 60;
     const paddedSeconds = String(seconds).padStart(2, "0");
-    button.textContent = `${drawButtonDefaultLabel} (${minutes}:${paddedSeconds})`;
+    button.textContent = text(
+      "drawCountdown",
+      getState().configuration?.terminology,
+      { label: getDrawButtonLabel(), minutes, seconds: paddedSeconds },
+    );
   }
 
   function stopAutoDrawCountdown({ preserveLabel = false } = {}) {

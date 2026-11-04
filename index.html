@@ -27,50 +27,77 @@
       data-performance="true"
       data-do-not-track="true"
     ></script>
-    <title>Deck of Gains</title>
+    <title data-wording="appName">Deck of Gains</title>
   </head>
   <body data-theme="casino">
     <div id="page-content">
       <div id="configuration-screen">
-        <h1>Deck of Gains</h1>
-        <p class="configuration-subtitle">
+        <label class="terminology-switch" for="f3-terminology">
+          <span data-wording="standardTerminology">Standard</span>
+          <input
+            type="checkbox"
+            role="switch"
+            id="f3-terminology"
+            aria-label="F3 Terminology"
+            data-wording-aria-label="f3Terminology"
+          />
+          <span class="terminology-switch-track" aria-hidden="true"></span>
+          <span data-wording="f3Label">F3</span>
+        </label>
+        <h1 data-wording="appName">Deck of Gains</h1>
+        <p class="configuration-subtitle" data-wording="setupSubtitle">
           Customize your workout before the first draw.
         </p>
         <form id="configuration-form">
           <fieldset id="group-join" class="configuration-section group-join">
-            <legend>Create or join a group</legend>
+            <legend data-wording="groupJoin">Create or join a group</legend>
             <div class="group-join-controls">
               <input
                 id="room-code"
                 type="text"
                 placeholder="Enter a room name"
+                data-wording-placeholder="roomPlaceholder"
                 autocomplete="off"
                 autocapitalize="off"
                 spellcheck="false"
               />
-              <button type="button" id="join-room" class="button-small">
+              <button
+                type="button"
+                id="join-room"
+                class="button-small"
+                data-wording="join"
+              >
                 Join
               </button>
             </div>
             <div id="room-active" class="group-join-active">
               <div class="group-join-active-details">
-                <span class="group-join-active-label">Active room</span>
+                <span class="group-join-active-label" data-wording="activeRoom"
+                  >Active room</span
+                >
                 <span
                   id="room-active-name"
                   class="group-join-active-name"
                 ></span>
               </div>
-              <button type="button" id="change-room" class="button-small">
+              <button
+                type="button"
+                id="change-room"
+                class="button-small"
+                data-wording="changeRoom"
+              >
                 Change room
               </button>
             </div>
           </fieldset>
           <fieldset class="configuration-section">
-            <legend>Exercise Multipliers</legend>
+            <legend data-wording="exerciseMultipliers">Exercise Multipliers</legend>
             <div class="multiplier-grid">
               <label class="multiplier-option" for="multiplier-hearts">
-                <span class="label-title">Hearts</span>
-                <span class="label-subtitle">Jumping Jacks</span>
+                <span class="label-title" data-wording="suit.hearts">Hearts</span>
+                <span class="label-subtitle" data-wording="exercise.hearts"
+                  >Jumping Jacks</span
+                >
                 <select id="multiplier-hearts">
                   <option value="1">1×</option>
                   <option value="2">2×</option>
@@ -80,8 +107,10 @@
                 </select>
               </label>
               <label class="multiplier-option" for="multiplier-spades">
-                <span class="label-title">Spades</span>
-                <span class="label-subtitle">Squats</span>
+                <span class="label-title" data-wording="suit.spades">Spades</span>
+                <span class="label-subtitle" data-wording="exercise.spades"
+                  >Squats</span
+                >
                 <select id="multiplier-spades">
                   <option value="1">1×</option>
                   <option value="2">2×</option>
@@ -91,8 +120,10 @@
                 </select>
               </label>
               <label class="multiplier-option" for="multiplier-diamonds">
-                <span class="label-title">Diamonds</span>
-                <span class="label-subtitle">Pushups</span>
+                <span class="label-title" data-wording="suit.diamonds">Diamonds</span>
+                <span class="label-subtitle" data-wording="exercise.diamonds"
+                  >Pushups</span
+                >
                 <select id="multiplier-diamonds">
                   <option value="1">1×</option>
                   <option value="2">2×</option>
@@ -102,8 +133,10 @@
                 </select>
               </label>
               <label class="multiplier-option" for="multiplier-clubs">
-                <span class="label-title">Clubs</span>
-                <span class="label-subtitle">Abs</span>
+                <span class="label-title" data-wording="suit.clubs">Clubs</span>
+                <span class="label-subtitle" data-wording="exercise.clubs"
+                  >Abs</span
+                >
                 <select id="multiplier-clubs">
                   <option value="1">1×</option>
                   <option value="2">2×</option>
@@ -116,7 +149,7 @@
           </fieldset>
 
           <fieldset class="configuration-section">
-            <legend>Theme</legend>
+            <legend data-wording="theme">Theme</legend>
             <label class="theme-option">
               <input
                 type="radio"
@@ -126,7 +159,7 @@
                 data-umami-event="theme_selected"
                 data-umami-event-theme="casino"
               />
-              <span>Casino</span>
+              <span data-wording="theme.casino">Casino</span>
             </label>
             <label class="theme-option">
               <input
@@ -136,7 +169,7 @@
                 data-umami-event="theme_selected"
                 data-umami-event-theme="rugged"
               />
-              <span>Rugged</span>
+              <span data-wording="theme.rugged">Rugged</span>
             </label>
             <label class="theme-option">
               <input
@@ -146,27 +179,27 @@
                 data-umami-event="theme_selected"
                 data-umami-event-theme="plain"
               />
-              <span>Plain</span>
+              <span data-wording="theme.plain">Plain</span>
             </label>
           </fieldset>
 
           <fieldset class="configuration-section">
-            <legend>Mode</legend>
+            <legend data-wording="mode">Mode</legend>
             <label class="mode-option" for="endless-mode">
               <input type="checkbox" id="endless-mode" />
               <span class="mode-option-text">
-                <span class="label-title">Endless Mode</span>
+                <span class="label-title" data-wording="endlessMode">Endless Mode</span>
                 <span class="label-subtitle"
-                  >Keep cycling through the deck without stopping.</span
+                 data-wording="endlessDescription">Keep cycling through the deck without stopping.</span
                 >
               </span>
             </label>
             <label class="mode-option" for="auto-draw-enabled">
               <input type="checkbox" id="auto-draw-enabled" />
               <span class="mode-option-text">
-                <span class="label-title">Enable Auto-Draw</span>
+                <span class="label-title" data-wording="autoDraw">Enable Auto-Draw</span>
                 <span class="label-subtitle"
-                  >Automatically draw the next hand after the timer
+                 data-wording="autoDrawDescription">Automatically draw the next hand after the timer
                   expires.</span
                 >
               </span>
@@ -176,14 +209,14 @@
               id="auto-draw-interval-container"
             >
               <div class="mode-option-text">
-                <span class="label-title">Auto-Draw Interval</span>
+                <span class="label-title" data-wording="autoDrawInterval">Auto-Draw Interval</span>
                 <span class="label-subtitle"
-                  >Default is 2 minutes 30 seconds.</span
+                 data-wording="autoDrawDefault">Default is 2 minutes 30 seconds.</span
                 >
               </div>
               <div class="auto-draw-interval-inputs">
                 <label class="auto-draw-interval-field" for="auto-draw-minutes">
-                  <span class="input-label">Minutes</span>
+                  <span class="input-label" data-wording="minutes">Minutes</span>
                   <input
                     type="number"
                     id="auto-draw-minutes"
@@ -194,7 +227,7 @@
                   />
                 </label>
                 <label class="auto-draw-interval-field" for="auto-draw-seconds">
-                  <span class="input-label">Seconds</span>
+                  <span class="input-label" data-wording="seconds">Seconds</span>
                   <input
                     type="number"
                     id="auto-draw-seconds"
@@ -209,7 +242,12 @@
             </div>
           </fieldset>
 
-          <button type="button" id="start-workout" onclick="startWorkout()">
+          <button
+            type="button"
+            id="start-workout"
+            onclick="startWorkout()"
+            data-wording="startWorkout"
+          >
             Start Workout
           </button>
         </form>
@@ -224,17 +262,22 @@
           </div>
           <div id="instructions"></div>
         </div>
-        <button id="draw-button" onclick="drawCards()">Draw Cards</button>
+        <button
+          id="draw-button"
+          onclick="drawCards()"
+          data-wording="drawCards"
+        >Draw Cards</button>
       </div>
     </div>
     <footer class="site-footer">
       <span>
-        Made with tough love by
+        <span data-wording="footerCredit">Made with tough love by</span>
         <a href="mailto:forge@ptx.sh">forge@ptx.sh</a> &bull;
         <a
           href="https://github.com/philtr/deckofgains"
           target="_blank"
           rel="noopener"
+          data-wording="sourceCode"
           >Source Code</a
         >
         &bull;
@@ -242,6 +285,7 @@
           href="https://www.bible.com/bible/90/PRO.27.17.LEB"
           target="_blank"
           rel="noopener"
+          data-wording="scripture"
           >Prov 27:17</a
         >
       </span>

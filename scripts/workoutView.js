@@ -1,3 +1,4 @@
+import { applyTerminology, text } from "./terminology.js";
 import { exercises } from "./constants.js";
 
 function getAutoDrawIntervalElements() {
@@ -65,6 +66,11 @@ export function populateConfigurationForm({
   suits,
 }) {
   const { configuration } = state;
+  applyTerminology(configuration.terminology);
+  const terminologyToggle = document.getElementById("f3-terminology");
+  if (terminologyToggle) {
+    terminologyToggle.checked = configuration.terminology === "f3";
+  }
   const roomInput = document.getElementById("room-code");
   if (roomInput) {
     roomInput.value = roomCode ?? "";
@@ -127,8 +133,8 @@ function setTileOrder(element, mobileOrder, landscapeOrder) {
   element.style.setProperty("--tile-order-landscape", String(landscapeOrder));
 }
 
-function renderTotalsParagraphs(summaryDiv, totals) {
-  Object.values(exercises).forEach((exercise, index) => {
+function renderTotalsParagraphs(summaryDiv, totals, terminology) {
+  Object.entries(exercises).forEach(([suit, exercise], index) => {
     const item = document.createElement("div");
     item.className = "rep-summary-item";
     setTileOrder(item, index + 5, index + 3 + Math.floor(index / 2) * 2);
@@ -139,7 +145,7 @@ function renderTotalsParagraphs(summaryDiv, totals) {
 
     const label = document.createElement("span");
     label.className = "rep-summary-exercise";
-    label.textContent = exercise;
+    label.textContent = text(`exercise.${suit}`, terminology);
 
     item.append(count, label);
     summaryDiv.appendChild(item);
@@ -161,10 +167,11 @@ export function updateRoundTitle({ state, totalRounds }) {
   const activeRoundNumber = state.roundCompleted
     ? Math.max(1, state.roundNumber - 1)
     : state.roundNumber;
-  const baseRoundLabel = `Round ${activeRoundNumber}`;
-  roundTitle.textContent = state.configuration.endless
-    ? baseRoundLabel
-    : `${baseRoundLabel} of ${totalRounds}`;
+  roundTitle.textContent = text(
+    state.configuration.endless ? "round" : "roundFinite",
+    state.configuration.terminology,
+    { round: activeRoundNumber, total: totalRounds },
+  );
 }
 
 export function renderWorkoutFromState({
@@ -172,7 +179,6 @@ export function renderWorkoutFromState({
   calculateTotals,
   createFeedbackPrompt,
   createCardElement,
-  drawButtonDefaultLabel,
   hasActiveCountdown,
   refreshDrawButtonLabel,
   state,
@@ -212,7 +218,11 @@ export function renderWorkoutFromState({
 
   if (repSummaryDiv && cards.length > 0) {
     const totals = calculateTotals(cards, state.configuration);
-    renderTotalsParagraphs(repSummaryDiv, totals);
+    renderTotalsParagraphs(
+      repSummaryDiv,
+      totals,
+      state.configuration.terminology,
+    );
   }
 
   const deckLength = state.deck.length;
@@ -220,7 +230,7 @@ export function renderWorkoutFromState({
     if (!state.configuration.endless && deckLength === 0 && cards.length > 0) {
       appendSprintInstruction(
         instructionsDiv,
-        "Complete 2 sprints of 50 yards each.",
+        text("sprintInstruction", state.configuration.terminology),
       );
       if (shouldShowFeedback()) {
         const feedbackPrompt = createFeedbackPrompt({
@@ -244,7 +254,7 @@ export function renderWorkoutFromState({
     }
 
     if (!hasActiveCountdown()) {
-      drawButton.textContent = drawButtonDefaultLabel;
+      drawButton.textContent = text("drawCards", state.configuration.terminology);
     } else {
       refreshDrawButtonLabel();
     }

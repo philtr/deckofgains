@@ -1,4 +1,5 @@
 import { readUrlState, buildStateUrl, migrateLegacyUrlState } from "./urlState.js";
+import { text } from "./terminology.js";
 import {
   suits,
   defaultMultipliers,
@@ -46,7 +47,7 @@ import {
   updateAutoDrawIntervalVisibility,
   updateRoundTitle as renderRoundTitle,
 } from "./workoutView.js";
-import { playDrawSound } from "./audio.js";
+import { playDrawSound, playSwitchClick } from "./audio.js";
 import { checkSyncHealth, createRoomSync } from "./syncClient.js";
 import {
   createFeedbackPrompt,
@@ -56,7 +57,6 @@ import {
 
 import Analytics from "./analytics.js";
 
-const DRAW_BUTTON_DEFAULT_LABEL = "Draw Cards";
 const AUTO_DRAW_REMAINING_UPDATE_MS = 1000;
 
 function getAnalyticsMode(configuration) {
@@ -75,7 +75,6 @@ const autoDrawController = createAutoDrawController({
     replaceStateWithAutoDrawRemaining(getState(), remainingSeconds);
   },
   defaultIntervalSeconds: defaultAutoDrawIntervalSeconds,
-  drawButtonDefaultLabel: DRAW_BUTTON_DEFAULT_LABEL,
   autoDrawRemainingUpdateMs: AUTO_DRAW_REMAINING_UPDATE_MS,
 });
 
@@ -90,6 +89,7 @@ function hasConfigurationParams(params) {
   }
 
   return [
+    "terminology",
     "theme",
     "rugged",
     "endless",
@@ -258,6 +258,17 @@ function ensureConfigurationListeners() {
     }
   });
 
+  const terminologyToggle = document.getElementById("f3-terminology");
+  if (terminologyToggle) {
+    terminologyToggle.addEventListener("change", (event) => {
+      playSwitchClick();
+      updateConfiguration({
+        terminology: event.target.checked ? "f3" : "standard",
+      });
+      populateConfigurationForm(getState());
+    });
+  }
+
   const themeInputs = document.querySelectorAll('input[name="theme"]');
   themeInputs.forEach((input) => {
     input.addEventListener("change", (event) => {
@@ -321,7 +332,7 @@ function ensureConfigurationListeners() {
 
 function appendNewSetButton(instructionsDiv) {
   const newSetButton = document.createElement("button");
-  newSetButton.textContent = "New Set";
+  newSetButton.textContent = text("newSet", getState().configuration.terminology);
   newSetButton.addEventListener("click", async () => {
     const state = getState();
     const roomCode = resolveRoomCodeFromLocation();
@@ -369,6 +380,7 @@ function renderWorkoutFromState(state) {
     calculateTotals,
     createFeedbackPrompt: ({ onDismiss }) =>
       createFeedbackPrompt({
+        terminology: state.configuration.terminology,
         onDismiss,
         onRating: (data) => {
           rememberFeedbackSubmission();
@@ -383,7 +395,6 @@ function renderWorkoutFromState(state) {
         },
       }),
     createCardElement,
-    drawButtonDefaultLabel: DRAW_BUTTON_DEFAULT_LABEL,
     hasActiveCountdown: () => autoDrawController.hasActiveCountdown(),
     refreshDrawButtonLabel: () => autoDrawController.refreshDrawButtonLabel(),
     state,
@@ -545,7 +556,13 @@ export async function startWorkout() {
     : stateSnapshot.configuration.autoDraw.enabled;
 
   suppressNotifications(() => {
-    updateConfiguration({ multipliers, theme, endless });
+    const terminologyToggle = document.getElementById("f3-terminology");
+    const terminology = terminologyToggle
+      ? terminologyToggle.checked
+        ? "f3"
+        : "standard"
+      : stateSnapshot.configuration.terminology;
+    updateConfiguration({ multipliers, theme, endless, terminology });
     setDeck(buildDeck());
     setRoundNumber(1);
     setRoundCompleted(false);

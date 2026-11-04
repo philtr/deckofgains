@@ -68,6 +68,9 @@ export function createCardElement(card) {
   const isRed = card.suit === "hearts" || card.suit === "diamonds";
   const classes = isRed ? "red" : "";
   const value = getCardDisplayValue(card.number);
-  cardElement.innerHTML = `<span class="${classes}">${value}&nbsp;${suitSymbols[card.suit]}</span>`;
+  const label = document.createElement("span");
+  label.className = classes;
+  label.textContent = `${value}\u00a0${suitSymbols[card.suit]}`;
+  cardElement.appendChild(label);
   return cardElement;
 }

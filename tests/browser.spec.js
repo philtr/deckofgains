@@ -63,8 +63,11 @@ test.afterAll(async () => {
 
 async function startWorkoutWithOptions(
   page,
-  { theme = "casino", multipliers, endless = false, autoDraw } = {},
+  { theme = "casino", multipliers, endless = false, autoDraw, terminology } = {},
 ) {
+  if (terminology === "f3") {
+    await page.check("#f3-terminology");
+  }
   if (multipliers) {
     for (const [suit, value] of Object.entries(multipliers)) {
       await page.selectOption(`#multiplier-${suit}`, String(value));
@@ -394,7 +397,7 @@ test.describe("Deck of Gains app", () => {
   });
 
   test("legacy query state migrates to the fragment with fragment values taking precedence", async ({ page }) => {
-    await page.goto(`${baseUrl}?theme=plain&rugged=true&started=1&round=3&deck=h-2.s-3&utm_source=newsletter#theme=rugged`);
+    await page.goto(`${baseUrl}?theme=plain&rugged=true&terminology=standard&started=1&round=3&deck=h-2.s-3&utm_source=newsletter#theme=rugged&terminology=f3`);
     await expect(page.locator("#app")).toBeVisible();
     await expect(page.locator("body")).toHaveAttribute("data-theme", "rugged");
     const url = new URL(page.url());
@@ -402,6 +405,8 @@ test.describe("Deck of Gains app", () => {
     const params = new URLSearchParams(url.hash.slice(1));
     expect(params.get("theme")).toBe("rugged");
     expect(params.get("deck")).toBe("h-2.s-3");
+    expect(params.get("terminology")).toBe("f3");
+    expect(await page.evaluate(() => configuration.terminology)).toBe("f3");
     expect(await page.evaluate(() => roundNumber)).toBe(3);
     await page.reload();
     await expect(page.locator("#app")).toBeVisible();
@@ -669,6 +674,244 @@ test.describe("Deck of Gains app", () => {
     await expect(page.locator("#app")).toBeHidden();
   });
 
+  test("F3 terminology toggles and persists through URL and local storage", async ({ page }) => {
+    await page.goto(baseUrl);
+    await expect(page.locator("#f3-terminology")).not.toBeChecked();
+    await expect(page.locator("#f3-terminology")).toBeVisible();
+    await page.check("#f3-terminology");
+    await expect(page).toHaveURL(/terminology=f3/);
+    await expect.poll(() => page.evaluate(() => configuration.terminology)).toBe("f3");
+    await expect.poll(async () => page.evaluate(() => JSON.parse(localStorage.getItem("deckOfGains:configuration")).terminology)).toBe("f3");
+    await page.reload();
+    await expect(page.locator("#f3-terminology")).toBeChecked();
+    // A plain URL restores the saved preference without URL configuration.
+    await page.goto(baseUrl);
+    await expect(page.locator("#f3-terminology")).toBeChecked();
+    await expect(page.locator('label[for="multiplier-diamonds"]')).toContainText("Merkins");
+    // An explicit standard link overrides the saved F3 preference.
+    await page.goto(`${baseUrl}?terminology=standard`);
+    await expect(page.locator("#f3-terminology")).not.toBeChecked();
+    await expect(page.locator('label[for="multiplier-diamonds"]')).toContainText("Pushups");
+    await page.check("#f3-terminology");
+    await page.uncheck("#f3-terminology");
+    await expect(page).toHaveURL(/terminology=standard/);
+    await expect.poll(() => page.evaluate(() => configuration.terminology)).toBe("standard");
+  });
+
+  test("missing and invalid terminology URL values default to standard", async ({ page }) => {
+    const invalid = new URL(baseUrl);
+    invalid.searchParams.set("terminology", "made-up");
+    await page.goto(invalid.toString());
+    await expect(page.locator("#f3-terminology")).not.toBeChecked();
+    await expect.poll(() => page.evaluate(() => configuration.terminology)).toBe("standard");
+    const absent = new URL(baseUrl);
+    await page.goto(absent.toString());
+    await expect(page.locator("#f3-terminology")).not.toBeChecked();
+    await expect.poll(() => page.evaluate(() => configuration.terminology)).toBe("standard");
+  });
+
+  test("browser history restores explicit standard and F3 terminology URLs", async ({ page }) => {
+    await page.goto(`${baseUrl}?terminology=standard`);
+    await page.check("#f3-terminology");
+    await expect(page.locator("#f3-terminology")).toBeChecked();
+    await page.goBack();
+    await expect(page).toHaveURL(/terminology=standard/);
+    await expect(page.locator("#f3-terminology")).not.toBeChecked();
+    await page.goForward();
+    await expect(page).toHaveURL(/terminology=f3/);
+    await expect(page.locator("#f3-terminology")).toBeChecked();
+  });
+
+  test("terminology switch plays one short click per mouse or keyboard change", async ({ page }) => {
+    await page.addInitScript(() => {
+      window.__switchSounds = [];
+      window.AudioContext = class {
+        sampleRate = 44100;
+        currentTime = 0;
+        destination = {};
+        createBuffer(channels, length) {
+          return { getChannelData: () => new Float32Array(length) };
+        }
+        createBufferSource() {
+          return {
+            connect() {},
+            start() { window.__switchSounds.push("click"); },
+            stop(when) { window.__switchStopTime = when; },
+          };
+        }
+        createGain() {
+          return {
+            connect() {},
+            gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} },
+          };
+        }
+      };
+    });
+    for (const theme of ["casino", "plain", "rugged"]) {
+      await page.goto(`${baseUrl}?theme=${theme}&terminology=f3`);
+      const toggle = page.getByRole("switch", { name: "F3 Terminology" });
+      await expect(toggle).toBeChecked();
+      expect(await page.evaluate(() => window.__switchSounds)).toEqual([]);
+      await toggle.click();
+      await expect(toggle).not.toBeChecked();
+      expect(await page.evaluate(() => window.__switchSounds)).toEqual(["click"]);
+      await toggle.focus();
+      await page.keyboard.press("Space");
+      await expect(toggle).toBeChecked();
+      expect(await page.evaluate(() => window.__switchSounds)).toEqual(["click", "click"]);
+      expect(await page.evaluate(() => window.__switchStopTime)).toBeLessThanOrEqual(0.1);
+    }
+  });
+
+  test("terminology switch works when audio is unavailable or fails", async ({ page }) => {
+    await page.addInitScript(() => {
+      window.webkitAudioContext = undefined;
+      window.AudioContext = undefined;
+    });
+    await page.goto(baseUrl);
+    const toggle = page.getByRole("switch", { name: "F3 Terminology" });
+    await toggle.check();
+    await expect(page.locator("#start-workout")).toHaveText("Start Beatdown");
+    await page.evaluate(() => {
+      window.AudioContext = class {
+        constructor() { throw new Error("Audio blocked"); }
+      };
+    });
+    await toggle.uncheck();
+    await expect(page.locator("#start-workout")).toHaveText("Start Workout");
+  });
+
+  test("terminology switch sits at the top right and supports keyboard input", async ({ page }) => {
+    const toggle = page.getByRole("switch", { name: "F3 Terminology" });
+    await expect(toggle).not.toBeChecked();
+    const control = page.locator(".terminology-switch");
+    await expect(control).toHaveText("Standard F3");
+    const position = await control.evaluate((element) => {
+      const bounds = element.getBoundingClientRect();
+      const heading = document.querySelector("#configuration-screen h1").getBoundingClientRect();
+      const panel = document.getElementById("configuration-screen");
+      const panelBounds = panel.getBoundingClientRect();
+      return {
+        bottom: bounds.bottom,
+        headingTop: heading.top,
+        right: bounds.right,
+        panelRight: panelBounds.right - parseFloat(getComputedStyle(panel).paddingRight),
+      };
+    });
+    expect(position.bottom).toBeLessThanOrEqual(position.headingTop);
+    expect(Math.abs(position.right - position.panelRight)).toBeLessThan(2);
+    await toggle.focus();
+    await page.keyboard.press("Space");
+    await expect(toggle).toBeChecked();
+    await expect(page.locator("#start-workout")).toHaveText("Start Beatdown");
+    await page.keyboard.press("Space");
+    await expect(toggle).not.toBeChecked();
+  });
+
+  test("desktop configuration keeps Side Straddle Hops on one line in every theme", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    for (const theme of ["casino", "plain", "rugged"]) {
+      await page.goto(`${baseUrl}?theme=${theme}&terminology=f3`);
+      const label = page.locator('label[for="multiplier-hearts"] .label-subtitle');
+      await expect(label).toHaveText("Side Straddle Hops");
+      await page.evaluate(() => document.fonts.ready);
+      const lines = await label.evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return range.getClientRects().length;
+      });
+      expect(lines, `${theme} exercise label should fit on one line`).toBe(1);
+    }
+  });
+
+  test("F3 terminology control fits mobile and desktop in every theme", async ({ page }) => {
+    for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
+      await page.setViewportSize(viewport);
+      for (const theme of ["casino", "plain", "rugged"]) {
+        await page.goto(`${baseUrl}?theme=${theme}`);
+        const checkbox = page.locator("#f3-terminology");
+        await expect(checkbox).toBeVisible();
+        const geometry = await checkbox.evaluate((element) => {
+          const rect = element.getBoundingClientRect();
+          return {
+            left: rect.left,
+            right: rect.right,
+            top: rect.top,
+            bottom: rect.bottom,
+            viewportWidth: window.innerWidth,
+            viewportHeight: window.innerHeight,
+            color: getComputedStyle(element).color,
+          };
+        });
+        expect(geometry.left).toBeGreaterThanOrEqual(0);
+        expect(geometry.right).toBeLessThanOrEqual(geometry.viewportWidth);
+        expect(geometry.top).toBeGreaterThanOrEqual(0);
+        expect(geometry.bottom).toBeLessThanOrEqual(geometry.viewportHeight);
+        expect(geometry.color).not.toBe("");
+
+        await startWorkoutWithOptions(page, { theme, terminology: "f3" });
+        await setDeck(page, [
+          { suit: "hearts", number: 8 }, { suit: "spades", number: 7 },
+          { suit: "diamonds", number: 6 }, { suit: "clubs", number: 5 },
+        ]);
+        await withPatchedRandom(page, 0, async () => page.evaluate(() => drawCards()));
+        const summaryBounds = await page.locator("#rep-summary").evaluate((element) => {
+          const rect = element.getBoundingClientRect();
+          return { left: rect.left, right: rect.right, viewportWidth: innerWidth };
+        });
+        expect(summaryBounds.left).toBeGreaterThanOrEqual(0);
+        expect(summaryBounds.right).toBeLessThanOrEqual(summaryBounds.viewportWidth);
+        await expect(page.locator("#rep-summary")).toContainText("Side Straddle Hops");
+        await expect(page.locator("#rep-summary")).toContainText("Big Boy Sit-ups");
+      }
+    }
+  });
+
+  test("F3 names render in summaries while totals keep standard exercise keys", async ({ page }) => {
+    await startWorkoutWithOptions(page, { terminology: "f3", multipliers: { hearts: 1, spades: 1, diamonds: 1, clubs: 1 } });
+    await setDeck(page, [
+      { suit: "hearts", number: 8 }, { suit: "spades", number: 7 },
+      { suit: "diamonds", number: 6 }, { suit: "clubs", number: 5 },
+    ]);
+    await withPatchedRandom(page, 0, async () => page.evaluate(() => drawCards()));
+    await expectRepSummary(page, [
+      { exercise: "Side Straddle Hops", reps: 8 }, { exercise: "Squats", reps: 7 },
+      { exercise: "Merkins", reps: 6 }, { exercise: "Big Boy Sit-ups", reps: 5 },
+    ]);
+    const keys = await page.evaluate(async () => {
+      const { calculateTotals } = await import("/scripts/deck.js");
+      return Object.keys(calculateTotals(lastDrawn, configuration));
+    });
+    expect(keys).toEqual(["Jumping Jacks", "Squats", "Pushups", "Abs"]);
+    const emptyTotals = await page.evaluate(async () => {
+      const { calculateTotals } = await import("/scripts/deck.js");
+      return calculateTotals([], configuration);
+    });
+    expect(Object.values(emptyTotals)).toEqual([0, 0, 0, 0]);
+    await setDeck(page, [{ suit: "clubs", number: 2 }]);
+    await page.evaluate(() => drawCards());
+    await expectRepSummary(page, [
+      { exercise: "Side Straddle Hops", reps: 0 },
+      { exercise: "Squats", reps: 0 },
+      { exercise: "Merkins", reps: 0 },
+      { exercise: "Big Boy Sit-ups", reps: 2 },
+    ]);
+  });
+
+  test("F3 labels appear in setup, workout, and feedback after skipping beatdown", async ({ page }) => {
+    await page.goto(baseUrl);
+    await page.check("#f3-terminology");
+    await expect(page.locator("#configuration-screen")).toContainText("Start Beatdown");
+    await expect(page.locator("#configuration-screen")).toContainText("Create or join a PAX");
+    await page.click("#start-workout");
+    await expect(page.locator("#draw-button")).toHaveText("Draw Cards");
+    await setDeck(page, [{ suit: "hearts", number: 2 }]);
+    await withPatchedRandom(page, 0, async () => page.evaluate(() => drawCards()));
+    await expect(page.locator("#workout-feedback")).toContainText("beatdown");
+    await page.click("#feedback-skip");
+    await expect(page.locator("#instructions")).toContainText("New Beatdown");
+  });
+
   test("applies the default casino theme before app initialization finishes", async ({
     page,
   }) => {
@@ -922,6 +1165,7 @@ test.describe("Deck of Gains app", () => {
       multipliers: { hearts: 2, spades: 3, diamonds: 4, clubs: 5 },
       theme: "casino",
       endless: true,
+      terminology: "standard",
       autoDraw: { enabled: true, intervalSeconds: 90 },
     });
   });
@@ -972,6 +1216,7 @@ test.describe("Deck of Gains app", () => {
     const url = new URL(baseUrl);
     url.searchParams.set("room", "abc");
     url.searchParams.set("theme", "plain");
+    url.searchParams.set("terminology", "f3");
     url.searchParams.set("started", "0");
 
     await page.goto(url.toString());
@@ -989,9 +1234,11 @@ test.describe("Deck of Gains app", () => {
     expect(restored.roundNumber).toBe(3);
     expect(restored.roundCompleted).toBe(true);
     expect(restored.deckSize).toBe(2);
+    expect(await page.evaluate(() => configuration.terminology)).toBe("standard");
 
     const params = new URLSearchParams(new URL(page.url()).hash.slice(1));
     expect(params.get("room")).toBe("abc");
+    expect(params.get("terminology")).toBe("standard");
 
     const resumeEvent = (await getAnalyticsCalls(page)).find(
       (call) =>
@@ -1012,6 +1259,7 @@ test.describe("Deck of Gains app", () => {
         multipliers: { hearts: 1, spades: 2, diamonds: 3, clubs: 4 },
         theme: "plain",
         endless: false,
+        terminology: "f3",
         autoDraw: { enabled: false, intervalSeconds: 150 },
       },
       deck: [
@@ -1047,6 +1295,8 @@ test.describe("Deck of Gains app", () => {
     url.searchParams.set("sync", "https://sync.deck.fitness");
 
     await page.goto(url.toString());
+
+    await expect.poll(() => page.evaluate(() => configuration.terminology)).toBe("f3");
 
     await expect(page.locator("#round-title")).toHaveText("Round 5 of 12");
 
@@ -1476,6 +1726,18 @@ test.describe("Deck of Gains app", () => {
     expect(buttonText).toMatch(/Draw Cards \(\d+:\d{2}\)/);
   });
 
+  test("F3 countdown falls back to the standard draw button label", async ({ page }) => {
+    await startWorkoutWithOptions(page, {
+      terminology: "f3",
+      autoDraw: { enabled: true, intervalSeconds: 3 },
+    });
+    await page.waitForFunction(() => {
+      const button = document.getElementById("draw-button");
+      return button && /Draw Cards \(\d+:\d{2}\)/.test(button.textContent);
+    });
+    await expect(page.locator("#draw-button")).toContainText("Draw Cards (");
+  });
+
   test("auto draw resumes using the remaining seconds from the URL", async ({
     page,
   }) => {
@@ -1885,6 +2147,7 @@ test.describe("Deck of Gains app", () => {
       theme: "rugged",
       multipliers: { hearts: 3, spades: 4, diamonds: 5, clubs: 5 },
       autoDraw: { enabled: true, intervalSeconds: 125 },
+      terminology: "f3",
     });
 
     await setDeck(page, [
@@ -1909,7 +2172,7 @@ test.describe("Deck of Gains app", () => {
 
     await Promise.all([
       page.waitForNavigation(),
-      page.click('#instructions button:has-text("New Set")'),
+      page.click("#instructions button"),
     ]);
 
     await expect(page.locator("#configuration-screen")).toBeVisible();
@@ -1923,6 +2186,7 @@ test.describe("Deck of Gains app", () => {
     await expect(page.locator("#multiplier-diamonds")).toHaveValue("5");
     await expect(page.locator("#multiplier-clubs")).toHaveValue("5");
     await expect(page.locator("#endless-mode")).not.toBeChecked();
+    await expect(page.locator("#f3-terminology")).toBeChecked();
     await expect(page.locator("#auto-draw-enabled")).toBeChecked();
     await expect(page.locator("#auto-draw-interval-container")).toBeVisible();
     await expect(page.locator("#auto-draw-minutes")).toHaveValue("2");
@@ -1931,6 +2195,7 @@ test.describe("Deck of Gains app", () => {
     const params = new URLSearchParams(new URL(page.url()).hash.slice(1));
     expect(params.get("theme")).toBe("rugged");
     expect(params.get("multipliers")).toBe("h-3.s-4.d-5.c-5");
+    expect(params.get("terminology")).toBe("f3");
     expect(params.get("auto")).toBe("1");
     expect(params.get("autoIntervalSeconds")).toBe("125");
     expect(params.get("endless")).toBe(null);
@@ -1955,6 +2220,7 @@ test.describe("Deck of Gains app", () => {
         multipliers: { hearts: 1, spades: 2, diamonds: 3, clubs: 4 },
         theme: "plain",
         endless: false,
+        terminology: "f3",
         autoDraw: { enabled: false, intervalSeconds: 150 },
       },
       deck: [
@@ -2042,12 +2308,12 @@ test.describe("Deck of Gains app", () => {
     await page.click("#feedback-skip");
 
     await expect(
-      page.locator('#instructions button:has-text("New Set")'),
+      page.locator("#instructions button"),
     ).toBeVisible();
 
     await Promise.all([
       page.waitForNavigation(),
-      page.click('#instructions button:has-text("New Set")'),
+      page.click("#instructions button"),
     ]);
 
     const payload = await newSetPayloadPromise;

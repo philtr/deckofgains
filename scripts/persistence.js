@@ -175,6 +175,7 @@ export function serializeState(
   if (resolvedRoom) {
     params.set(ROOM_PARAM, resolvedRoom);
   }
+  params.set("terminology", configuration.terminology);
   const theme = configuration.theme;
   if (theme) {
     params.set("theme", theme);
@@ -234,6 +235,7 @@ export function deserializeState(searchParams) {
   const autoDrawRemainingSeconds = resolveRemainingSecondsFromParams(params);
   const configuration = normalizeConfiguration({
     theme: params.get("theme"),
+    terminology: params.get("terminology"),
     endless: params.get("endless") === "1",
     multipliers:
       decodeMultipliers(params.get("multipliers")) ?? defaultMultipliers,

@@ -113,3 +113,34 @@ export function playDrawSound(options = {}) {
     // Audio playback errors should not interrupt gameplay.
   }
 }
+
+export function playSwitchClick() {
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) {
+      return;
+    }
+    resumeIfSuspended(ctx);
+
+    const duration = 0.04;
+    const startTime = ctx.currentTime;
+    const buffer = ctx.createBuffer(1, ctx.sampleRate * duration, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i += 1) {
+      const decay = 1 - i / data.length;
+      data[i] = (Math.random() * 2 - 1) * decay * decay;
+    }
+
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.18, startTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+    source.connect(gain);
+    gain.connect(ctx.destination);
+    source.start(startTime);
+    source.stop(startTime + duration);
+  } catch (error) {
+    // The switch must still work when audio is blocked or unavailable.
+  }
+}

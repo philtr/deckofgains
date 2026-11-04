@@ -90,3 +90,34 @@ Fitness doesn’t have to mean monotonous reps and boring routines. It should fe
 Deck of Gains is MIT-licensed. That means it's free to use, free to share, and always free to bring the pain. Just don’t blame us for your DOMS (Delayed Onset Muscle Soreness)
 
 **Now stop reading and start sweating.**
+
+## F3 Terminology
+
+Use the **Standard / F3** slide switch in the top right of workout setup to use F3
+names across the app. Standard is on the left; F3 is on the right. The switch plays
+a short click when changed by mouse, touch, or keyboard:
+
+| Standard | F3 |
+| --- | --- |
+| Jumping Jacks | Side Straddle Hops |
+| Squats | Squats |
+| Pushups | Merkins |
+| Abs | Big Boy Sit-ups |
+| Start Workout | Start Beatdown |
+| New Set | New Beatdown |
+| Create or join a group | Create or join a PAX |
+
+Setup and feedback text also use “beatdown” in place of “workout.” Round labels,
+Draw Cards, and room labels stay the same. Rep counts and multipliers do not change;
+clubs still default to 2×. F3 wording works with casino, plain, and rugged themes.
+The configuration panel is wider on large screens so longer exercise names fit on
+one line.
+
+Use `#terminology=f3` to enable it in a link, or `#terminology=standard` for standard
+wording. Legacy `?terminology=...` links still load and migrate to the fragment. The choice is saved with your configuration and kept when starting a new
+set. URL configuration takes priority over saved settings. Shared workout rooms
+sync the terminology choice for all participants. Older configurations use standard
+wording.
+
+App wording lives in `scripts/terminology.js`. Add shared text to the standard
+dictionary and F3 wording to its overrides; missing F3 overrides use standard text.

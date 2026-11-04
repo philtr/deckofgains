@@ -1,8 +1,10 @@
+import { text } from "./terminology.js";
+
 export const exercises = {
-  hearts: "Jumping Jacks",
-  spades: "Squats",
-  diamonds: "Pushups",
-  clubs: "Abs",
+  hearts: text("exercise.hearts"),
+  spades: text("exercise.spades"),
+  diamonds: text("exercise.diamonds"),
+  clubs: text("exercise.clubs"),
 };
 
 export const suitSymbols = {
