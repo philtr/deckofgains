@@ -669,6 +669,18 @@ test.describe("Deck of Gains app", () => {
     );
   });
 
+  test("declares valid mobile viewport and home screen metadata", async ({ page }) => {
+    await expect.soft(page.locator('meta[name="viewport"]')).toHaveAttribute(
+      "content",
+      "width=device-width, initial-scale=1.0",
+      { timeout: 1000 },
+    );
+    await expect(page.locator('meta[name="mobile-web-app-capable"]')).toHaveAttribute(
+      "content",
+      "yes",
+    );
+  });
+
   test("shows the configuration screen on load", async ({ page }) => {
     await expect(page.locator("#configuration-screen")).toBeVisible();
     await expect(page.locator("#app")).toBeHidden();
