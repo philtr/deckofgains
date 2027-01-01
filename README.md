@@ -114,6 +114,8 @@ clubs still default to 2×. F3 wording works with casino, plain, and rugged them
 The configuration panel is wider on large screens so longer exercise names fit on
 one line.
 
+Visit `/F3` or `/f3` to open the app with F3 terminology enabled. Both shortcuts
+preserve other URL settings and campaign parameters.
 Use `#terminology=f3` to enable it in a link, or `#terminology=standard` for standard
 wording. Legacy `?terminology=...` links still load and migrate to the fragment. The choice is saved with your configuration and kept when starting a new
 set. URL configuration takes priority over saved settings. Shared workout rooms

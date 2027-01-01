@@ -17,6 +17,7 @@ const mimeTypes = {
 function resolveFilePath(requestUrl) {
   const parsed = new URL(requestUrl, "http://localhost");
   let pathname = decodeURIComponent(parsed.pathname);
+  if (/^\/f3\/?$/i.test(pathname)) pathname = "/index.html";
   if (pathname.endsWith("/")) {
     pathname = `${pathname}index.html`;
   }

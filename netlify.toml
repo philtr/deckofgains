@@ -1,4 +1,14 @@
 [[redirects]]
+  from = "/F3"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/f3"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
   from = "/analytics/*"
   to = "https://umami.willow.network/:splat"
   status = 200

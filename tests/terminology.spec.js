@@ -2,6 +2,13 @@ const { test, expect } = require("@playwright/test");
 const { readFileSync } = require("node:fs");
 const path = require("node:path");
 
+test("both F3 shortcuts serve the app on Netlify", () => {
+  const config = readFileSync(path.resolve(__dirname, "../netlify.toml"), "utf8");
+  for (const alias of ["F3", "f3"]) {
+    expect(config).toMatch(new RegExp(`\\[\\[redirects\\]\\]\\s+from\\s*=\\s*"/${alias}"\\s+to\\s*=\\s*"/index\\.html"\\s+status\\s*=\\s*200`));
+  }
+});
+
 test("wording uses F3 overrides, standard fallbacks, and named parameters", async () => {
   // Load the browser module as ESM inside the CommonJS test runner.
   const source = readFileSync(

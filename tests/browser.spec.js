@@ -22,6 +22,7 @@ async function serveFile(req, res) {
     const requestUrl = new URL(req.url, "http://localhost");
     if (requestUrl.pathname === "/index.html") documentRequests.push(req.url);
     let pathname = decodeURIComponent(requestUrl.pathname);
+    if (/^\/f3\/?$/i.test(pathname)) pathname = "/index.html";
     if (pathname.endsWith("/")) {
       pathname = `${pathname}index.html`;
     }
@@ -685,6 +686,24 @@ test.describe("Deck of Gains app", () => {
     await expect(page.locator("#configuration-screen")).toBeVisible();
     await expect(page.locator("#app")).toBeHidden();
   });
+
+  for (const alias of ["/F3", "/f3", "/f3/"]) {
+    test(`${alias} enables F3 and preserves URL parameters`, async ({ page }) => {
+      await page.goto(new URL(`${alias}?theme=rugged&utm_source=pax&terminology=standard&autoIntervalSeconds=90#theme=plain&auto=1&terminology=standard`, baseUrl).href);
+      await expect(page.locator("#f3-terminology")).toBeChecked();
+      await expect(page.locator("body")).toHaveAttribute("data-theme", "plain");
+      const url = new URL(page.url());
+      expect(url.pathname).toBe("/");
+      expect(url.searchParams.get("utm_source")).toBe("pax");
+      expect(url.searchParams.has("terminology")).toBe(false);
+      expect(url.searchParams.has("autoIntervalSeconds")).toBe(false);
+      const fragment = new URLSearchParams(url.hash.slice(1));
+      expect(fragment.get("terminology")).toBe("f3");
+      expect(fragment.get("theme")).toBe("plain");
+      expect(fragment.get("auto")).toBe("1");
+      expect(fragment.get("autoIntervalSeconds")).toBe("90");
+    });
+  }
 
   test("F3 terminology toggles and persists through URL and local storage", async ({ page }) => {
     await page.goto(baseUrl);

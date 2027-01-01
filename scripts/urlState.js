@@ -29,7 +29,12 @@ export function buildStateUrl(params) {
 
 export function migrateLegacyUrlState() {
   const query = new URLSearchParams(window.location.search);
-  if (STATE_PARAMETERS.some((name) => query.has(name))) {
-    history.replaceState(null, "", buildStateUrl(readUrlState()));
+  const isF3Shortcut = /^\/f3\/?$/i.test(window.location.pathname);
+  if (isF3Shortcut || STATE_PARAMETERS.some((name) => query.has(name))) {
+    const params = readUrlState();
+    if (isF3Shortcut) params.set("terminology", "f3");
+    const url = new URL(buildStateUrl(params), window.location.href);
+    if (isF3Shortcut) url.pathname = "/";
+    history.replaceState(null, "", url);
   }
 }
